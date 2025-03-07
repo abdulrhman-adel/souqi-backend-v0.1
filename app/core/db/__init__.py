@@ -1,4 +1,4 @@
-from .session import Base, session, session_factory
+from .session import Base, session, session_factory, get_db
 from .transaction import Transaction
 
 __all__ = [
@@ -6,4 +6,5 @@ __all__ = [
     "session",
     "Transaction",
     "session_factory",
+    "get_db"
 ]

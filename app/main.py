@@ -4,7 +4,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.core.middleware import SQLAlchemyMiddleware
 from app.core.config import settings
-
+from app.auth.router import auth_router
 
 def make_middleware() -> list[Middleware]:
     middleware = [
@@ -21,6 +21,9 @@ def make_middleware() -> list[Middleware]:
     ]
     return middleware
 
+def init_routers(app_: FastAPI) -> None:
+    app.include_router(auth_router)
+
 
 app = FastAPI(
     title=settings.PROJECT_NAME,
@@ -31,6 +34,7 @@ app = FastAPI(
     middleware=make_middleware()
 )
 
+init_routers(app)
 @app.get("/", tags=["Health"])
 async def health_check():
     return {"status": "healthy"}

@@ -8,6 +8,7 @@ class AuthSettings(BaseSettings):
    ACCESS_TOKEN_EXPIRE_MINUTES: int
    REFRESH_TOKEN_EXPIRE_MINUTES: int
    PASSWORD_HASHING_ALGORITHM: str
+   ACCESS_TOKEN_HEADERS: str
 
    class Config:
       env_file = '.env'
