@@ -5,6 +5,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.core.middleware import SQLAlchemyMiddleware
 from app.core.config import settings
 from app.auth.router import auth_router
+from app.tenants.router import tenant_router
 
 def make_middleware() -> list[Middleware]:
     middleware = [
@@ -23,6 +24,7 @@ def make_middleware() -> list[Middleware]:
 
 def init_routers(app_: FastAPI) -> None:
     app.include_router(auth_router)
+    app.include_router(tenant_router)
 
 
 app = FastAPI(
