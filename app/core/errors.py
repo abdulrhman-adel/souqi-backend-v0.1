@@ -1,0 +1,110 @@
+from typing import Dict, List
+
+# Centralized error code documentation
+ERROR_CODES = {
+    "SQ-001": "User email is not verified",
+    "SQ-002": "User account is inactive",
+    "SQ-003": "Invalid authentication credentials",
+    "SQ-004": "Email already registered",
+    "SQ-005": "User not found",
+    "SQ-006": "Insufficient permissions",
+    "SQ-007": "Invalid registration data",
+    "SQ-008": "Refresh token expired",
+    "SQ-009": "Invalid verification token",
+    "SQ-010": "Too many verification attempts",
+    "SQ-011": "Verification token expired",
+    "SQ-012": "User already verified",
+    "SQ-013": "Please wait before requesting another verification code"
+}
+
+# Predefined response examples
+AUTH_RESPONSES = {
+    "email_exists": {
+        "status_code": 400,
+        "description": "Email already exists",
+        "example": {"detail": "Error_Code_{SQ-004}"}
+    },
+    "invalid_data": {
+        "status_code": 400,
+        "description": "Invalid data provided",
+        "example": {"detail": "Error_Code_{SQ-007}"}
+    },
+    "invalid_credentials": {
+        "status_code": 401,
+        "description": "Invalid credentials",
+        "example": {"detail": "Error_Code_{SQ-003}"}
+    },
+    "unverified_user": {
+        "status_code": 401,
+        "description": "User not verified",
+        "example": {"detail": "Error_Code_{SQ-001}"}
+    },
+    "inactive_user": {
+        "status_code": 401,
+        "description": "User is inactive",
+        "example": {"detail": "Error_Code_{SQ-002}"}
+    },
+    "invalid_token": {
+        "status_code": 401,
+        "description": "Invalid token",
+        "example": {"detail": "Error_Code_{SQ-003}"}
+    },
+    "expired_token": {
+        "status_code": 401,
+        "description": "Token expired",
+        "example": {"detail": "Error_Code_{SQ-008}"}
+    },
+    "user_not_found": {
+        "status_code": 404,
+        "description": "User not found",
+        "example": {"detail": "Error_Code_{SQ-005}"}
+    },
+    "rate_limited": {
+        "status_code": 429,
+        "description": "Too many attempts",
+        "example": {"detail": "Error_Code_{SQ-010}"}
+    },
+    "already_verified": {
+        "status_code": 400,
+        "description": "User already verified",
+        "example": {"detail": "Error_Code_{SQ-012}"}
+    },
+    "cooldown_period": {
+        "status_code": 429,
+        "description": "Please wait before requesting another code",
+        "example": {"detail": "Error_Code_{SQ-013}"}
+    }
+}
+
+
+def get_auth_responses(error_keys: List[str]) -> Dict:
+    """
+    Generate structured responses for OpenAPI documentation based on error keys
+    """
+    responses = {}
+
+    # Group responses by status code
+    for key in error_keys:
+        if key in AUTH_RESPONSES:
+            response = AUTH_RESPONSES[key]
+            status_code = response["status_code"]
+
+            if status_code not in responses:
+                responses[status_code] = {
+                    "description": response["description"],
+                    "content": {"application/json": {"examples": {}}}
+                }
+
+            # Add example to the appropriate status code
+            responses[status_code]["content"]["application/json"]["examples"][key] = {
+                "summary": response["description"],
+                "value": response["example"]
+            }
+
+    return responses
+
+
+# Create an endpoint to document all error codes
+def get_error_codes_docs():
+    """Returns documentation for all error codes used in the API"""
+    return ERROR_CODES
