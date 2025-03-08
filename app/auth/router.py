@@ -2,9 +2,9 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.db.session import get_db
-from app.users.schemas import UserCreate, UserResponse, Token, UserLogin, RefreshTokenRequest, VerificationTokenRequest
+from app.users.schemas import UserCreate, UserResponse, Token, UserLogin, RefreshTokenRequest, VerificationTokenRequest, ResendVerificationTokenRequest
 from app.auth.jwt import create_access_token, create_refresh_token, decode_token, regenerate_token
-from app.auth.service import register_new_user, authenticate_user, generate_token, verify_user
+from app.auth.service import register_new_user, authenticate_user, generate_token, verify_user, resend_verification_token
 
 auth_router = APIRouter(prefix="/auth", tags=["auth"])
 
@@ -29,3 +29,7 @@ async def refresh_token(request: RefreshTokenRequest, db: AsyncSession = Depends
 @auth_router.post("/verify", status_code=status.HTTP_200_OK)
 async def verify_email(request: VerificationTokenRequest, db: AsyncSession = Depends(get_db)):
     return await verify_user(db, request.email, request.verification_token)
+
+@auth_router.post("/verification/resend", status_code=status.HTTP_201_CREATED)
+async def resend_verification(request: ResendVerificationTokenRequest, db: AsyncSession = Depends(get_db)):
+    return await resend_verification_token(db, request.email)

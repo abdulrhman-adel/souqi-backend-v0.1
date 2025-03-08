@@ -26,11 +26,19 @@ Content-Type: application/json
 }
 
 
-### verify user
+### Verify user
 POST http://127.0.0.1:8000/auth/verify
 Content-Type: application/json
 
 {
   "email": "test@example.com",
   "verification_token": "123321"
+}
+
+### Resend veification token
+POST http://127.0.0.1:8000/auth/verification/resend
+Content-Type: application/json
+
+{
+  "email": "test@example.com"
 }

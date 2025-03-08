@@ -1,3 +1,5 @@
+from datetime import datetime, timedelta
+
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from fastapi import HTTPException, status
@@ -62,12 +64,15 @@ async def register_new_user(session: AsyncSession, data: dict) -> User:
 
     hashed_password = get_password_hash(data["password"])
     verification_token = ''.join(str(random.randint(0, 9)) for _ in range(6))
+    expiration_time = datetime.utcnow() + timedelta(minutes=auth_config.VERIFICATION_TOKEN_EXPIRE_MINUTES)
 
     user = User(
         email=data["email"],
         username=data["username"],
         password_hash=hashed_password,
-        verification_token=verification_token
+        verification_token=verification_token,
+        verification_token_expires_at = expiration_time,
+        verification_attempts = 0
     )
 
     session.add(user)
@@ -77,8 +82,6 @@ async def register_new_user(session: AsyncSession, data: dict) -> User:
     return user
 
 
-# TODO: Adding rate limiting for verification attempts
-# TODO: Setting an expiration time for verification codes
 async def verify_user(session: AsyncSession, email: str, verification_token: str):
     query = select(User).where(User.email == email)
     result = await session.execute(query)
@@ -90,17 +93,88 @@ async def verify_user(session: AsyncSession, email: str, verification_token: str
             detail="Error_Code_{SQ-003}",  # Invalid authentication credentials
         )
 
-    # Check verification token
-    if user.verification_token != verification_token:
+    if user.is_verified:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Error_Code_{SQ-009}"    # Invalid verification token
+            detail="Error_Code_{SQ-012}",  # User already verified
+        )
+
+    # Update verification attempts
+    user.verification_attempts += 1
+    user.last_verification_attempt = datetime.utcnow()
+
+    # Rate limiting
+    max_attempts = auth_config.VERIFICATION_TOKEN_MAX_ATTEMPTS
+    cooldown_period = timedelta(minutes=auth_config.VERIFICATION_TOKEN_COOLDOWN_PERIOD)
+
+    # Check if user has exceeded max attempts within the cooldown period
+    if (user.verification_attempts > max_attempts and user.last_verification_attempt and
+            user.last_verification_attempt > datetime.utcnow() - cooldown_period):
+        await session.commit()
+        raise HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail="Error_Code_{SQ-010}",  # Too many verification attempts
+        )
+
+    # Check if token expired
+    if user.verification_token_expires_at and user.verification_token_expires_at < datetime.utcnow():
+        await session.commit()
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Error_Code_{SQ-011}",  # Verification token expired
+        )
+
+    # Check verification token
+    if user.verification_token != verification_token:
+        await session.commit()
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Error_Code_{SQ-009}"  # Invalid verification token
         )
 
     # Mark user as verified
     user.is_verified = True
     user.verification_token = None
-    session.add(user)
+    user.verification_token_expires_at = None
+    user.verification_attempts = 0
+
     await session.commit()
 
     return {"message": "Email verified successfully"}
+
+async def resend_verification_token(session: AsyncSession, email: str):
+    query = select(User).where(User.email == email)
+    result = await session.execute(query)
+    user = result.scalar_one_or_none()
+
+    if not user:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Error_Code_{SQ-003}",  # Invalid authentication credentials
+        )
+
+    if user.is_verified:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Error_Code_{SQ-012}",  # User already verified
+        )
+
+    # Check cooldown period
+    cooldown = timedelta(minutes=auth_config.VERIFICATION_TOKEN_COOLDOWN_PERIOD)
+
+    if user.last_verification_attempt and user.last_verification_attempt > datetime.utcnow() - cooldown:
+        raise HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail="Error_Code_{SQ-013}",  # Please wait before requesting another code
+        )
+
+    verification_token = ''.join(str(random.randint(0, 9)) for _ in range(6))
+    expiration_time = datetime.utcnow() + timedelta(minutes=auth_config.VERIFICATION_TOKEN_EXPIRE_MINUTES)
+
+    user.verification_token = verification_token
+    user.verification_token_expires_at = expiration_time
+    user.last_verification_attempt = datetime.utcnow()
+
+    await session.commit()
+
+    return {"message": "Verification token resent successfully"}
