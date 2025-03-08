@@ -35,6 +35,9 @@ class VerificationTokenRequest(BaseModel):
     email:  EmailStr
     verification_token: str
 
+class ResendVerificationTokenRequest(BaseModel):
+    email:  EmailStr
+
 class UserResponse(UserBase):
     id: UUID
     is_active: bool
