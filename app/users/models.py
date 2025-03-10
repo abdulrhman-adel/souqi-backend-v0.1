@@ -1,9 +1,11 @@
 from datetime import datetime
 from sqlalchemy import Column, Integer, String, DateTime, Boolean, Enum
+from sqlalchemy.orm import relationship
 from sqlalchemy.dialects.postgresql import UUID
 import uuid
 
 from app.core.db.session import Base
+from app.tenants.models import tenant_user
 
 class User(Base):
     __tablename__ = "users"
@@ -25,6 +27,7 @@ class User(Base):
     created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
     updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow, nullable=False)
 
+    tenants = relationship("Tenant", secondary=tenant_user, back_populates="users")
 
     def __repr__(self):
         return f"<User {self.username}>"
