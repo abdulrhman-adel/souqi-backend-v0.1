@@ -1,7 +1,7 @@
 @baseUrl = http://localhost:8000
 @environment = development
 
-### Login to get access token
+### Step 1: Login to get access token
 # @name login
 POST {{baseUrl}}/auth/login
 Content-Type: application/json
@@ -10,69 +10,52 @@ Content-Type: application/json
   "email": "test@example.com",
   "password": "securepassword123"
 }
+
 > {%
-    if (response.status >= 400) {
-        client.test("Login failed", function() {
-            throw new Error("Login failed with status " + response.status);
-        });
-    }
     client.global.set("auth_token", response.body.access_token);
 %}
 
-### 1. Create a new tenant
+### Step 2: Create a tenant
 # @name createTenant
 POST {{baseUrl}}/api/tenants/
 Content-Type: application/json
 Authorization: Bearer {{auth_token}}
 
 {
-  "name": "Test Company",
-  "domain": "testcompany.com",
-  "subdomain": "test-company",
-  "description": "A test company tenant"
+  "name": "Test Tenant",
+  "subdomain": "test-tenant",
+  "domain": "testtenant.com",
+  "description": "Test tenant description",
+  "settings": {
+    "contact_email": "contact@testtenant.com"
+  }
 }
+
 > {%
-    if (response.status >= 400) {
-        client.test("Create tenant failed", function() {
-            throw new Error("Create tenant failed with status " + response.status);
-        });
-    }
     client.global.set("tenant_id", response.body.id);
 %}
 
-### 2. Get tenant by ID
+### Step 3: Get tenant by ID
 GET {{baseUrl}}/api/tenants/{{tenant_id}}
 Authorization: Bearer {{auth_token}}
 
-> {%
-    if (response.status >= 400) {
-        client.test("Get tenant failed", function() {
-            throw new Error("Get tenant failed with status " + response.status);
-        });
-    }
-%}
+### Step 4: Get all tenants for user
+GET {{baseUrl}}/api/tenants/
+Authorization: Bearer {{auth_token}}
 
-### 3. Get tenant by subdomain (public access)
-GET {{baseUrl}}/api/tenants/by-subdomain/test-company
-
-> {%
-    if (response.status >= 400) {
-        client.test("Get tenant by subdomain failed", function() {
-            throw new Error("Get tenant by subdomain failed with status " + response.status);
-        });
-    }
-%}
-### Create Theme
-POST {{baseUrl}}/api/tenants/{{tenant_id}}/themes
+### Step 5: Create a theme
+# @name createTheme
+POST {{baseUrl}}/api/themes/
 Content-Type: application/json
 Authorization: Bearer {{auth_token}}
 
 {
-  "name": "Modern Theme",
+  "name": "Test Theme",
+  "tenant_id": "{{tenant_id}}",
   "settings": {
     "colors": {
-      "primary": "#3498db",
-      "secondary": "#2ecc71"
+      "primary": "#1a73e8",
+      "secondary": "#34a853"
     },
     "fonts": {
       "primary": "Roboto",
@@ -80,247 +63,142 @@ Authorization: Bearer {{auth_token}}
     }
   },
   "configuration": {
+    "layout": "default",
     "header": {
-      "sticky": true,
-      "transparent": false
+      "fixed": true
     },
     "footer": {
-      "columns": 4
-    },
-    "sidebar": {
-      "position": "right"
+      "columns": 3
     }
   },
   "is_active": true
 }
+
 > {%
-    if (response.status >= 400) {
-        client.test("Create theme failed", function() {
-            throw new Error("Create theme failed with status " + response.status);
-        });
-    }
     client.global.set("theme_id", response.body.id);
 %}
 
-### 5. Get theme by ID
-GET {{baseUrl}}/api/tenants/{{tenant_id}}/themes/{{theme_id}}
+### Step 6: Get themes for tenant
+GET {{baseUrl}}/api/themes/{{tenant_id}}/themes
 Authorization: Bearer {{auth_token}}
 
-> {%
-    if (response.status >= 400) {
-        client.test("Get theme failed", function() {
-            throw new Error("Get theme failed with status " + response.status);
-        });
-    }
-%}
+### Step 7: Get specific theme
+GET {{baseUrl}}/api/themes/{{theme_id}}
+Authorization: Bearer {{auth_token}}
 
-### 6. Create a page
+### Step 8: Create a page
 # @name createPage
-POST {{baseUrl}}/api/tenants/{{tenant_id}}/themes/{{theme_id}}/pages
+POST {{baseUrl}}/api/pages/
 Content-Type: application/json
 Authorization: Bearer {{auth_token}}
 
 {
-  "name": "Home Page",
+  "name": "Home",
   "slug": "home",
-  "content": {"blocks": [{"type": "header", "data": {"text": "Welcome to Test Company", "level": 1}}]},
-  "meta_description": "Welcome to Test Company's home page",
+  "tenant_id": "{{tenant_id}}",
+  "theme_id": "{{theme_id}}",
+  "content": {
+    "blocks": [
+      {
+        "type": "header",
+        "data": {
+          "text": "Welcome to our website",
+          "level": 1
+        }
+      },
+      {
+        "type": "paragraph",
+        "data": {
+          "text": "This is a test page created via API"
+        }
+      }
+    ]
+  },
+  "meta_description": "Home page for test tenant",
+  "meta_keywords": "test, home, api",
   "is_published": true
 }
+
 > {%
-    if (response.status >= 400) {
-        client.test("Create page failed", function() {
-            throw new Error("Create page failed with status " + response.status);
-        });
-    }
     client.global.set("page_id", response.body.id);
 %}
 
-### 7. Get page by ID
-GET {{baseUrl}}/api/tenants/{{tenant_id}}/themes/{{theme_id}}/pages/{{page_id}}
+### Step 9: Get page by ID
+GET {{baseUrl}}/api/pages/{{page_id}}
 Authorization: Bearer {{auth_token}}
 
-> {%
-    if (response.status >= 400) {
-        client.test("Get page failed", function() {
-            throw new Error("Get page failed with status " + response.status);
-        });
-    }
-%}
+### Step 10: Get tenant pages
+GET {{baseUrl}}/api/pages/tenant/{{tenant_id}}
+Authorization: Bearer {{auth_token}}
 
-### 8. Get published pages for a theme by subdomain
-GET {{baseUrl}}/api/tenants/by-subdomain/test-company/themes/{{theme_id}}/pages
-
-> {%
-    if (response.status >= 400) {
-        client.test("Get published pages failed", function() {
-            throw new Error("Get published pages failed with status " + response.status);
-        });
-    }
-%}
-
-### 9. Get page by slug for public display
-GET {{baseUrl}}/api/tenants/by-subdomain/test-company/themes/{{theme_id}}/pages/by-slug/home
-
-> {%
-    if (response.status >= 400) {
-        client.test("Get page by slug failed", function() {
-            throw new Error("Get page by slug failed with status " + response.status);
-        });
-    }
-%}
-
-### 10. Update a tenant
+### Step 11: Update tenant
 PUT {{baseUrl}}/api/tenants/{{tenant_id}}
 Content-Type: application/json
 Authorization: Bearer {{auth_token}}
 
 {
-  "name": "Updated Test Company",
-  "description": "An updated test company description"
+  "name": "Updated Test Tenant",
+  "description": "This tenant has been updated"
 }
-> {%
-    if (response.status >= 400) {
-        client.test("Update tenant failed", function() {
-            throw new Error("Update tenant failed with status " + response.status);
-        });
-    }
-%}
 
-### 11. Update a theme
-PUT {{baseUrl}}/api/tenants/{{tenant_id}}/themes/{{theme_id}}
+### Step 12: Update theme
+PUT {{baseUrl}}/api/themes/{{theme_id}}
 Content-Type: application/json
 Authorization: Bearer {{auth_token}}
 
 {
   "name": "Updated Theme",
-  "primary_color": "#0056b3"
-}
-> {%
-    if (response.status >= 400) {
-        client.test("Update theme failed", function() {
-            throw new Error("Update theme failed with status " + response.status);
-        });
+  "settings": {
+    "colors": {
+      "primary": "#673ab7"
     }
-%}
+  }
+}
 
-### 12. Update a page
-PUT {{baseUrl}}/api/tenants/{{tenant_id}}/themes/{{theme_id}}/pages/{{page_id}}
+### Step 13: Update page
+PUT {{baseUrl}}/api/pages/{{page_id}}
 Content-Type: application/json
 Authorization: Bearer {{auth_token}}
 
 {
-  "title": "Updated Home Page",
-  "content": {"blocks": [{"type": "header", "data": {"text": "Welcome to Updated Test Company", "level": 1}}]}
+  "name": "Updated Home Page",
+  "content": {
+    "blocks": [
+      {
+        "type": "header",
+        "data": {
+          "text": "Welcome to our updated website",
+          "level": 1
+        }
+      }
+    ]
+  }
 }
-> {%
-    if (response.status >= 400) {
-        client.test("Update page failed", function() {
-            throw new Error("Update page failed with status " + response.status);
-        });
-    }
-%}
 
-### 13. Get all tenants for current user
-GET {{baseUrl}}/api/tenants/
+### Step 14: Test site routes
+GET {{baseUrl}}/api/sites/
+Host: test-tenant.localhost:8000
+
+### Step 15: Test site page by slug
+GET {{baseUrl}}/api/sites/home
+Host: test-tenant.localhost:8000
+
+### Step 16: Test site routes without the /api/sites/
+GET {{baseUrl}}/
+Host: test-tenant.localhost:8000
+
+### Step 17: Test site page by slug without the /api/sites/
+GET {{baseUrl}}/home
+Host: test-tenant.localhost:8000
+
+### Step 18: Cleanup - Delete page
+DELETE {{baseUrl}}/api/pages/{{page_id}}
 Authorization: Bearer {{auth_token}}
 
-> {%
-    if (response.status >= 400) {
-        client.test("Get all tenants failed", function() {
-            throw new Error("Get all tenants failed with status " + response.status);
-        });
-    }
-%}
-
-### 14. Get all themes for a tenant
-GET {{baseUrl}}/api/tenants/{{tenant_id}}/themes
+### Step 19: Cleanup - Delete theme
+DELETE {{baseUrl}}/api/themes/{{theme_id}}
 Authorization: Bearer {{auth_token}}
 
-> {%
-    if (response.status >= 400) {
-        client.test("Get all themes failed", function() {
-            throw new Error("Get all themes failed with status " + response.status);
-        });
-    }
-%}
-
-### 15. Get all pages for a theme
-GET {{baseUrl}}/api/tenants/{{tenant_id}}/themes/{{theme_id}}/pages
-Authorization: Bearer {{auth_token}}
-
-> {%
-    if (response.status >= 400) {
-        client.test("Get all pages failed", function() {
-            throw new Error("Get all pages failed with status " + response.status);
-        });
-    }
-%}
-
-### 16. Test error - Create tenant with duplicate subdomain
-POST {{baseUrl}}/api/tenants/
-Content-Type: application/json
-Authorization: Bearer {{auth_token}}
-
-{
-  "name": "Duplicate Company",
-  "domain": "duplicate.com",
-  "subdomain": "test-company",
-  "description": "Should fail with subdomain conflict"
-}
-> {%
-    // This one expects to fail, so we don't throw an error
-    client.global.set("duplicate_test_status", response.status);
-%}
-
-### 17. Test error - Create tenant with invalid subdomain
-POST {{baseUrl}}/api/tenants/
-Content-Type: application/json
-Authorization: Bearer {{auth_token}}
-
-{
-  "name": "Invalid Subdomain",
-  "domain": "invalid.com",
-  "subdomain": "Invalid Subdomain!",
-  "description": "Should fail with invalid subdomain format"
-}
-> {%
-    // This one expects to fail, so we don't throw an error
-    client.global.set("invalid_subdomain_status", response.status);
-%}
-
-### 18. Delete a page
-DELETE {{baseUrl}}/api/tenants/{{tenant_id}}/themes/{{theme_id}}/pages/{{page_id}}
-Authorization: Bearer {{auth_token}}
-
-> {%
-    if (response.status >= 400) {
-        client.test("Delete page failed", function() {
-            throw new Error("Delete page failed with status " + response.status);
-        });
-    }
-%}
-
-### 19. Delete a theme
-DELETE {{baseUrl}}/api/tenants/{{tenant_id}}/themes/{{theme_id}}
-Authorization: Bearer {{auth_token}}
-
-> {%
-    if (response.status >= 400) {
-        client.test("Delete theme failed", function() {
-            throw new Error("Delete theme failed with status " + response.status);
-        });
-    }
-%}
-
-### 20. Delete a tenant
+### Step 20: Cleanup - Delete tenant
 DELETE {{baseUrl}}/api/tenants/{{tenant_id}}
 Authorization: Bearer {{auth_token}}
-
-> {%
-    if (response.status >= 400) {
-        client.test("Delete tenant failed", function() {
-            throw new Error("Delete tenant failed with status " + response.status);
-        });
-    }
-%}

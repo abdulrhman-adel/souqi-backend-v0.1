@@ -6,6 +6,7 @@ class Settings(BaseSettings):
     PROJECT_VERSION: str
     DEBUG: bool = False
     Environment: str
+    BASE_DOMAIN: str
 
     # CORS
     ALLOWED_HOSTS: list[str] = []
