@@ -1,11 +1,14 @@
-from fastapi import Depends, FastAPI, Request
+from fastapi import FastAPI
 from fastapi.middleware import Middleware
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.core.middleware import SQLAlchemyMiddleware
 from app.core.config import settings
 from app.auth.router import auth_router
-from app.tenants.router import tenant_router
+from app.tenants.routers import router as tenant_router
+from app.core.middleware.subdomain import SubdomainMiddleware
+from app.core.middleware.path_rewrite import SubdomainPathRewriteMiddleware
+from app.core.middleware.path_restriction import SitePathRestrictionMiddleware
 
 def make_middleware() -> list[Middleware]:
     middleware = [
@@ -19,6 +22,9 @@ def make_middleware() -> list[Middleware]:
             max_age=settings.CORS_MAX_AGE,
         ),
         Middleware(SQLAlchemyMiddleware),
+        Middleware(SubdomainMiddleware),
+        Middleware(SubdomainPathRewriteMiddleware),
+        Middleware(SitePathRestrictionMiddleware),
     ]
     return middleware
 

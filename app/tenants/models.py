@@ -23,14 +23,15 @@ class Tenant(Base):
     description = Column(Text, nullable=True)
     domain = Column(String, unique=True, nullable=True)
     subdomain = Column(String, unique=True, nullable=False)
-    settings = Column(JSON, nullable=False, default={})  # Add settings back in
+    settings = Column(JSON, nullable=False, default={})
     is_active = Column(Boolean, default=True, nullable=False)
+    active_theme_id = Column(UUID(as_uuid=True), ForeignKey("themes.id"), nullable=True)
     created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
     updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow, nullable=False)
 
     users = relationship("User", secondary=tenant_user, back_populates="tenants")
-    themes = relationship("Theme", back_populates="tenant", cascade="all, delete-orphan")
-
+    themes = relationship("Theme", back_populates="tenant", cascade="all, delete-orphan", foreign_keys="[Theme.tenant_id]" )
+    active_theme = relationship("Theme", foreign_keys=[active_theme_id], post_update=True, overlaps="themes")
 
 class Theme(Base):
     __tablename__ = "themes"
@@ -46,7 +47,7 @@ class Theme(Base):
 
     tenant_id = Column(UUID(as_uuid=True), ForeignKey("tenants.id"), nullable=False)
 
-    tenant = relationship("Tenant", back_populates="themes")
+    tenant = relationship("Tenant", back_populates="themes", foreign_keys=[tenant_id])
     pages = relationship("Page", back_populates="theme", cascade="all, delete-orphan")
 
 
@@ -61,19 +62,23 @@ class Page(Base):
     name = Column(String, nullable=False)
     description = Column(Text, nullable=True)
     slug = Column(String, nullable=False)
+    tenant_id = Column(UUID(as_uuid=True), ForeignKey("tenants.id"), nullable=False)
     theme_id = Column(UUID(as_uuid=True), ForeignKey("themes.id"), nullable=False)
     content = Column(JSON, nullable=False)
     meta_title = Column(String, nullable=True)
     meta_description = Column(Text, nullable=True)
     meta_keywords = Column(String, nullable=True)
     is_published = Column(Boolean, default=False)
+    is_home = Column(Boolean, default=False)
     created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
     updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow, nullable=False)
 
     theme = relationship("Theme", back_populates="pages")
+    tenant = relationship("Tenant", backref="pages")
 
     __table_args__ = (
-        UniqueConstraint('theme_id', 'slug', name='uix_page_theme_slug'),
+        UniqueConstraint('tenant_id', 'slug', name='uix_page_tenant_slug'),
         Index('ix_pages_slug', 'slug'),
         Index('ix_pages_theme_id', 'theme_id'),
+        Index('ix_pages_tenant_id', 'tenant_id'),
     )

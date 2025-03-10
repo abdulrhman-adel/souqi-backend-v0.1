@@ -23,7 +23,16 @@ ERROR_CODES = {
     "SQ-106": "Theme with this name already exists",
     "SQ-107": "Page with this slug already exists",
     "SQ-108": "Invalid slug format",
-    "SQ-109": "Not authorized for this tenant"
+    "SQ-109": "Not authorized for this tenant",
+    "SQ-110": "Tenant not found",
+    "SQ-111": "Tenant name already exists",
+    "SQ-112": "Tenant domain conflict",
+    "SQ-113": "Tenant deletion blocked",
+    "SQ-114": "Invalid tenant settings",
+    "SQ-115": "Plan feature restriction",
+    "SQ-116": "Site config not found",
+    "SQ-117": "Missing subdomain",
+    "SQ-118": "Base domain site access",
 }
 
 AUTH_RESPONSES = {
@@ -164,6 +173,51 @@ TENANT_RESPONSES = {
         "status_code": 403,
         "description": "Not authorized for this tenant",
         "example": {"detail": "Error_Code_{SQ-109}"}
+    },
+    "tenant_not_found": {
+        "status_code": 404,
+        "description": "Tenant not found",
+        "example": {"detail": "Error_Code_{SQ-110}"}
+    },
+    "tenant_name_exists": {
+        "status_code": 409,
+        "description": "Tenant name already exists",
+        "example": {"detail": "Error_Code_{SQ-111}"}
+    },
+    "tenant_domain_conflict": {
+        "status_code": 409,
+        "description": "Tenant domain conflict",
+        "example": {"detail": "Error_Code_{SQ-112}"}
+    },
+    "tenant_deletion_blocked": {
+        "status_code": 400,
+        "description": "Cannot delete tenant with active users",
+        "example": {"detail": "Error_Code_{SQ-113}"}
+    },
+    "invalid_tenant_settings": {
+        "status_code": 422,
+        "description": "Invalid tenant settings",
+        "example": {"detail": "Error_Code_{SQ-114}"}
+    },
+    "plan_restriction": {
+        "status_code": 403,
+        "description": "Feature not available on this tenant plan",
+        "example": {"detail": "Error_Code_{SQ-115}"}
+    },
+    "site_config_not_found": {
+        "status_code": 404,
+        "description": "Site configuration not found",
+        "example": {"detail": "Error_Code_{SQ-116}"}
+    },
+    "missing_subdomain": {
+        "status_code": 400,
+        "description": "No subdomain provided",
+        "example": {"detail": "Error_Code_{SQ-117}"}
+    },
+    "base_domain_site_access": {
+        "status_code": 403,
+        "description": "Site content must be accessed via tenant subdomain",
+        "example": {"detail": "Error_Code_{SQ-118}"}
     }
 }
 
