@@ -17,6 +17,14 @@ Content-Type: application/json
   "password": "securepassword123"
 }
 
+### Check User
+POST http://127.0.0.1:8000/auth/me
+Content-Type: application/json
+
+{
+  "email": "test@example.com"
+}
+
 ### Refresh token
 POST http://127.0.0.1:8000/auth/refresh
 Content-Type: application/json

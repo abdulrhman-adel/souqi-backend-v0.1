@@ -3,10 +3,10 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.db.session import get_db
 from app.users.schemas import UserCreate, UserResponse, Token, UserLogin, RefreshTokenRequest, VerificationTokenRequest, \
-    ResendVerificationTokenRequest
+    ResendVerificationTokenRequest, UserStatus, TokenWithUserData
 from app.auth.jwt import create_access_token, create_refresh_token, decode_token, regenerate_token
 from app.auth.service import register_new_user, authenticate_user, generate_token, verify_user, \
-    resend_verification_token
+    resend_verification_token, check_user_status
 from app.core.errors import get_auth_responses
 
 auth_router = APIRouter(
@@ -38,7 +38,7 @@ async def register(user_in: UserCreate, db: AsyncSession = Depends(get_db)):
 
 @auth_router.post(
     "/login",
-    response_model=Token,
+    response_model=TokenWithUserData,
     summary="Login with user credentials",
     responses=get_auth_responses(["invalid_credentials", "unverified_user", "inactive_user"])
 )
@@ -49,7 +49,28 @@ async def login(form_data: UserLogin, db: AsyncSession = Depends(get_db)):
     Returns access_token and refresh_token when successful.
     """
     user = await authenticate_user(db, form_data.email, form_data.password)
-    return await generate_token(db, user)
+    tokens = await generate_token(db, user, form_data.remember)
+
+    return {
+        **tokens,
+        "id": user.id,
+        "username": user.username,
+        "email": user.email,
+        "is_active": user.is_active,
+        "is_verified": user.is_verified
+    }
+
+
+@auth_router.post(
+    "/me",
+    summary="Get current user information",
+    responses=get_auth_responses(["invalid_token"])
+)
+async def get_current_user(request: UserStatus, db: AsyncSession = Depends(get_db)):
+    """
+    Check the status of a user using their email.
+    """
+    return await check_user_status(db, request.email)
 
 
 @auth_router.post(
