@@ -59,4 +59,4 @@ class UserResponse(UserBase):
         from_attributes = True
 
 class UserStatus(BaseModel):
-    email: EmailStr
+    access_token: str

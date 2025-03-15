@@ -17,14 +17,15 @@ Content-Type: application/json
   "email": "test@example.com",
   "password": "securepassword123"
 }
+> {%
+    client.global.set("auth_token", response.body.access_token);
+%}
 
 ### Check User
-POST http://127.0.0.1:8000/auth/me
+POST http://127.0.0.1:8000/auth/verify/me
 Content-Type: application/json
+Authorization: Bearer {{auth_token}}
 
-{
-  "email": "test@example.com"
-}
 
 ### Refresh token
 POST http://127.0.0.1:8000/auth/refresh

@@ -1,5 +1,6 @@
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
+from typing import Any
 
 from app.core.db.session import get_db
 from app.users.schemas import UserCreate, UserResponse, Token, UserLogin, RefreshTokenRequest, VerificationTokenRequest, \
@@ -8,6 +9,7 @@ from app.auth.jwt import create_access_token, create_refresh_token, decode_token
 from app.auth.service import register_new_user, authenticate_user, generate_token, verify_user, \
     resend_verification_token, check_user_status
 from app.core.errors import get_auth_responses
+from app.auth.dependencies import get_current_active_verified_user
 
 auth_router = APIRouter(
     prefix="/auth",
@@ -64,15 +66,15 @@ async def login(form_data: UserLogin, db: AsyncSession = Depends(get_db)):
 
 
 @auth_router.post(
-    "/me",
-    summary="Get current user information",
-    responses=get_auth_responses(["invalid_token"])
+    "/verify/me",
+    summary="verify users token",
+    responses=get_auth_responses(["invalid_token", "user_not_found"])
 )
-async def get_current_user(request: UserStatus, db: AsyncSession = Depends(get_db)):
+async def verify_me(current_user: Any = Depends(get_current_active_verified_user)):
     """
     Check the status of a user using their email.
     """
-    return await check_user_status(db, request.email)
+    return status.HTTP_200_OK
 
 
 @auth_router.post(
