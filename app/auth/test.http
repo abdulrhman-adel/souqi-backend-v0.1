@@ -4,7 +4,8 @@ Content-Type: application/json
 
 {
   "email": "test@example.com",
-  "username": "testuser",
+  "first_name": "test",
+  "last_name": "user",
   "password": "securepassword123"
 }
 
@@ -16,6 +17,15 @@ Content-Type: application/json
   "email": "test@example.com",
   "password": "securepassword123"
 }
+> {%
+    client.global.set("auth_token", response.body.access_token);
+%}
+
+### Check User
+POST http://127.0.0.1:8000/auth/verify/me
+Content-Type: application/json
+Authorization: Bearer {{auth_token}}
+
 
 ### Refresh token
 POST http://127.0.0.1:8000/auth/refresh

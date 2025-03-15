@@ -9,6 +9,7 @@ from app.tenants.routers import router as tenant_router
 from app.core.middleware.subdomain import SubdomainMiddleware
 from app.core.middleware.path_rewrite import SubdomainPathRewriteMiddleware
 from app.core.middleware.path_restriction import SitePathRestrictionMiddleware
+from app.core.infrastructure.monitoring.middleware import MonitoringMiddleware
 
 def make_middleware() -> list[Middleware]:
     middleware = [
@@ -21,6 +22,7 @@ def make_middleware() -> list[Middleware]:
             expose_headers=settings.CORS_EXPOSE_HEADERS,
             max_age=settings.CORS_MAX_AGE,
         ),
+        Middleware(MonitoringMiddleware),
         Middleware(SQLAlchemyMiddleware),
         Middleware(SubdomainMiddleware),
         Middleware(SubdomainPathRewriteMiddleware),

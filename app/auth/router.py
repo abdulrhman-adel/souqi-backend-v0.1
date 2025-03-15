@@ -1,13 +1,15 @@
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
+from typing import Any
 
 from app.core.db.session import get_db
 from app.users.schemas import UserCreate, UserResponse, Token, UserLogin, RefreshTokenRequest, VerificationTokenRequest, \
-    ResendVerificationTokenRequest
+    ResendVerificationTokenRequest, UserStatus, TokenWithUserData
 from app.auth.jwt import create_access_token, create_refresh_token, decode_token, regenerate_token
 from app.auth.service import register_new_user, authenticate_user, generate_token, verify_user, \
-    resend_verification_token
+    resend_verification_token, check_user_status
 from app.core.errors import get_auth_responses
+from app.auth.dependencies import get_current_active_verified_user
 
 auth_router = APIRouter(
     prefix="/auth",
@@ -31,14 +33,15 @@ async def register(user_in: UserCreate, db: AsyncSession = Depends(get_db)):
     """
     return await register_new_user(db, {
         "email": user_in.email,
-        "username": user_in.username,
+        "first_name": user_in.first_name,
+        "last_name": user_in.last_name,
         "password": user_in.password
     })
 
 
 @auth_router.post(
     "/login",
-    response_model=Token,
+    response_model=TokenWithUserData,
     summary="Login with user credentials",
     responses=get_auth_responses(["invalid_credentials", "unverified_user", "inactive_user"])
 )
@@ -49,7 +52,29 @@ async def login(form_data: UserLogin, db: AsyncSession = Depends(get_db)):
     Returns access_token and refresh_token when successful.
     """
     user = await authenticate_user(db, form_data.email, form_data.password)
-    return await generate_token(db, user)
+    tokens = await generate_token(db, user, form_data.remember)
+
+    return {
+        **tokens,
+        "id": user.id,
+        "first_name": user.first_name,
+        "last_name": user.last_name,
+        "email": user.email,
+        "is_active": user.is_active,
+        "is_verified": user.is_verified
+    }
+
+
+@auth_router.post(
+    "/verify/me",
+    summary="verify users token",
+    responses=get_auth_responses(["invalid_token", "user_not_found"])
+)
+async def verify_me(current_user: Any = Depends(get_current_active_verified_user)):
+    """
+    Check the status of a user using their email.
+    """
+    return status.HTTP_200_OK
 
 
 @auth_router.post(
@@ -69,6 +94,7 @@ async def refresh_token(request: RefreshTokenRequest, db: AsyncSession = Depends
 
 @auth_router.post(
     "/verify",
+    response_model=Token,
     status_code=status.HTTP_200_OK,
     summary="Verify user email",
     responses=get_auth_responses(
