@@ -31,7 +31,8 @@ async def register(user_in: UserCreate, db: AsyncSession = Depends(get_db)):
     """
     return await register_new_user(db, {
         "email": user_in.email,
-        "username": user_in.username,
+        "first_name": user_in.first_name,
+        "last_name": user_in.last_name,
         "password": user_in.password
     })
 
@@ -54,7 +55,8 @@ async def login(form_data: UserLogin, db: AsyncSession = Depends(get_db)):
     return {
         **tokens,
         "id": user.id,
-        "username": user.username,
+        "first_name": user.first_name,
+        "last_name": user.last_name,
         "email": user.email,
         "is_active": user.is_active,
         "is_verified": user.is_verified
@@ -90,6 +92,7 @@ async def refresh_token(request: RefreshTokenRequest, db: AsyncSession = Depends
 
 @auth_router.post(
     "/verify",
+    response_model=Token,
     status_code=status.HTTP_200_OK,
     summary="Verify user email",
     responses=get_auth_responses(

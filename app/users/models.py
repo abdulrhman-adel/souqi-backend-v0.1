@@ -11,7 +11,9 @@ class User(Base):
     __tablename__ = "users"
 
     id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
-    username = Column(String(50), unique=True, index=True, nullable=False)
+    first_name = Column(String(50), nullable=False)
+    last_name = Column(String(50), nullable=False)
+    # username = Column(String(50), unique=True, index=True, nullable=False)
     email = Column(String(100), unique=True, index=True, nullable=False)
     password_hash = Column(String(255), nullable=False)
     avatar_url = Column(String(255), unique=True, nullable=True)
@@ -30,4 +32,4 @@ class User(Base):
     tenants = relationship("Tenant", secondary=tenant_user, back_populates="users")
 
     def __repr__(self):
-        return f"<User {self.username}>"
+        return f"<User {self.first_name} {self.last_name}>"

@@ -7,7 +7,8 @@ from app.auth.config import auth_config
 
 
 class UserBase(BaseModel):
-    username: str
+    first_name: str
+    last_name: str
     email: EmailStr
 
 class UserCreate(UserBase):
@@ -33,7 +34,8 @@ class RefreshTokenRequest(BaseModel):
 
 class TokenWithUserData(Token):
     id: UUID
-    username: str
+    first_name: str
+    last_name: str
     email: EmailStr
     is_active: bool
     is_verified: bool

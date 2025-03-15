@@ -62,7 +62,7 @@ async def register_new_user(session: AsyncSession, data: dict) -> User:
         )
 
     query = select(User).where(
-        (User.email == data["email"]) | (User.username == data["username"])
+        (User.email == data["email"])
     )
     result = await session.execute(query)
     existing_user = result.scalar_one_or_none()
@@ -79,7 +79,8 @@ async def register_new_user(session: AsyncSession, data: dict) -> User:
 
     user = User(
         email=data["email"],
-        username=data["username"],
+        first_name=data["first_name"],
+        last_name=data["last_name"],
         password_hash=hashed_password,
         verification_token=verification_token,
         verification_token_expires_at = expiration_time,
@@ -151,7 +152,8 @@ async def verify_user(session: AsyncSession, email: str, verification_token: str
 
     await session.commit()
 
-    return {"message": "Email verified successfully"}
+    return await generate_token(session, user)
+
 
 async def resend_verification_token(session: AsyncSession, email: str):
     query = select(User).where(User.email == email)
