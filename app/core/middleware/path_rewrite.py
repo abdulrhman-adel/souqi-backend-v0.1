@@ -8,12 +8,20 @@ class SubdomainPathRewriteMiddleware(BaseHTTPMiddleware):
         subdomain = getattr(request.state, "subdomain", None)
 
         # Skip rewriting for Swagger docs and other API paths
-        if request.url.path.startswith("/docs") or request.url.path.startswith(
-                "/openapi.json") or request.url.path.startswith("/redoc"):
+        if (
+            request.url.path.startswith("/docs")
+            or request.url.path.startswith("/openapi.json")
+            or request.url.path.startswith("/redoc")
+        ):
             return await call_next(request)
 
-        if subdomain and (request.url.path == "/" or (
-                request.url.path.startswith("/") and not request.url.path.startswith("/api/"))):
+        if subdomain and (
+            request.url.path == "/"
+            or (
+                request.url.path.startswith("/")
+                and not request.url.path.startswith("/api/")
+            )
+        ):
             # Clone the scope to avoid modifying the original
             scope = dict(request.scope)
 

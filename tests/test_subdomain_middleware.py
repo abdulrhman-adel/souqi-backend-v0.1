@@ -4,6 +4,7 @@ from fastapi.testclient import TestClient
 
 from app.core.middleware.subdomain import SubdomainMiddleware
 
+
 def test_subdomain_extraction():
     app = FastAPI()
     app.add_middleware(SubdomainMiddleware, base_domain="example.com")

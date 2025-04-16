@@ -1,9 +1,8 @@
 import pytest
-from uuid import uuid4
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.tenants.repositories.tenant_repository import TenantRepository
-from app.tenants.models import Tenant
+
 
 @pytest.mark.asyncio
 async def test_create_tenant(db_session: AsyncSession):
@@ -13,7 +12,7 @@ async def test_create_tenant(db_session: AsyncSession):
         "description": "Test Description",
         "domain": "test.com",
         "subdomain": "test",
-        "settings": {"color": "blue"}
+        "settings": {"color": "blue"},
     }
 
     # Act
@@ -25,14 +24,11 @@ async def test_create_tenant(db_session: AsyncSession):
     assert tenant.name == "Test Tenant"
     assert tenant.subdomain == "test"
 
+
 @pytest.mark.asyncio
 async def test_get_by_subdomain(db_session: AsyncSession):
     # Arrange
-    tenant_data = {
-        "name": "Subdomain Test",
-        "subdomain": "subtest",
-        "settings": {}
-    }
+    tenant_data = {"name": "Subdomain Test", "subdomain": "subtest", "settings": {}}
     tenant = await TenantRepository.create(db_session, tenant_data)
     await db_session.commit()
 

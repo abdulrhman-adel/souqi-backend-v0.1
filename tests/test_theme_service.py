@@ -1,11 +1,12 @@
 # tests/test_theme_service.py
+
 import pytest
-from uuid import UUID, uuid4
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.tenants.services.theme_service import ThemeService
+from app.tenants.schemas import TenantCreate, ThemeCreate
 from app.tenants.services.tenant_service import TenantService
-from app.tenants.schemas import ThemeCreate, TenantCreate
+from app.tenants.services.theme_service import ThemeService
+
 
 @pytest.mark.asyncio
 async def test_create_theme(db_session: AsyncSession, test_user):
@@ -23,7 +24,7 @@ async def test_create_theme(db_session: AsyncSession, test_user):
         name="Test Theme",
         tenant_id=tenant.id,
         settings={"font": "Arial"},
-        configuration={"layout": "default"}
+        configuration={"layout": "default"},
     )
 
     theme = await theme_service.create_theme(theme_data, test_user)

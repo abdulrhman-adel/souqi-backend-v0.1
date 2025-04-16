@@ -2,14 +2,16 @@ from datetime import datetime, timedelta
 from typing import Any, Dict, Optional
 
 from fastapi import HTTPException, status
+from jose import jwt
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from jose import jwt
 from app.auth.config import auth_config
 from app.users.models import User
 
 
-async def create_access_token(session: AsyncSession, subject: str, expires_delta: Optional[timedelta] = None) -> str:
+async def create_access_token(
+    session: AsyncSession, subject: str, expires_delta: Optional[timedelta] = None
+) -> str:
     user = await session.get(User, str(subject))
 
     if not user or not user.is_active:
@@ -22,15 +24,19 @@ async def create_access_token(session: AsyncSession, subject: str, expires_delta
     if expires_delta:
         expire = datetime.utcnow() + expires_delta
     else:
-        expire = datetime.utcnow() + timedelta(minutes=auth_config.ACCESS_TOKEN_EXPIRE_MINUTES)
+        expire = datetime.utcnow() + timedelta(
+            minutes=auth_config.ACCESS_TOKEN_EXPIRE_MINUTES
+        )
 
     to_encode = {"exp": expire, "sub": str(subject), "type": "access"}
-    encoded = jwt.encode(to_encode, auth_config.JWT_SECRET_KEY, algorithm=auth_config.JWT_ALGORITHM)
+    encoded = jwt.encode(
+        to_encode, auth_config.JWT_SECRET_KEY, algorithm=auth_config.JWT_ALGORITHM
+    )
 
     return encoded
 
-async def create_refresh_token(session: AsyncSession, subject: str) -> str:
 
+async def create_refresh_token(session: AsyncSession, subject: str) -> str:
     user = await session.get(User, str(subject))
 
     if not user or not user.is_active:
@@ -45,14 +51,20 @@ async def create_refresh_token(session: AsyncSession, subject: str) -> str:
     )
 
     to_encode = {"exp": expire, "sub": str(subject), "type": "refresh"}
-    encoded = jwt.encode(to_encode, auth_config.JWT_SECRET_KEY, algorithm=auth_config.JWT_ALGORITHM)
+    encoded = jwt.encode(
+        to_encode, auth_config.JWT_SECRET_KEY, algorithm=auth_config.JWT_ALGORITHM
+    )
 
     return encoded
 
+
 def decode_token(token: str) -> Dict[str, Any]:
-    decoded = jwt.decode(token, auth_config.JWT_SECRET_KEY, algorithms=[auth_config.JWT_ALGORITHM])
+    decoded = jwt.decode(
+        token, auth_config.JWT_SECRET_KEY, algorithms=[auth_config.JWT_ALGORITHM]
+    )
 
     return decoded
+
 
 async def regenerate_token(session: AsyncSession, refresh_token: str):
     try:

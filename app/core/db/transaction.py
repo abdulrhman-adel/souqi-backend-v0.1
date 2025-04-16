@@ -1,5 +1,7 @@
 from functools import wraps
+
 from app.core.db import session
+
 
 class Transaction:
     """
@@ -15,6 +17,7 @@ class Transaction:
             session.add(user)
             return user
     """
+
     def __call__(self, func):
         @wraps(func)
         async def _transaction(*args, **kwargs):
@@ -26,4 +29,5 @@ class Transaction:
                 raise e
 
             return result
+
         return _transaction

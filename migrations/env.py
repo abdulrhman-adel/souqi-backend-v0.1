@@ -1,17 +1,13 @@
+import asyncio
 from logging.config import fileConfig
 
 from alembic import context
-
-from app.core.db import Base
-from app.users.models import User
-import asyncio
-from sqlalchemy import pool
-from sqlalchemy import engine_from_config
 from sqlalchemy.ext.asyncio import create_async_engine
 
 # this is the Alembic Config object, which provides
 # access to the values within the .ini file in use.
 from app.core.config import settings
+from app.core.db import Base
 
 config = context.config
 
@@ -74,12 +70,10 @@ async def run_async_migrations(connectable):
 
 
 def do_run_migrations(connection):
-    context.configure(
-        connection=connection,
-        target_metadata=target_metadata
-    )
+    context.configure(connection=connection, target_metadata=target_metadata)
     with context.begin_transaction():
         context.run_migrations()
+
 
 if context.is_offline_mode():
     run_migrations_offline()

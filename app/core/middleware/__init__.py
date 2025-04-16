@@ -1,5 +1,3 @@
 from .sqlalchemy import SQLAlchemyMiddleware
 
-__all__ = [
-    "SQLAlchemyMiddleware"
-]
+__all__ = ["SQLAlchemyMiddleware"]

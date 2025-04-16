@@ -1,19 +1,21 @@
-from fastapi import Depends, HTTPException, status, Security
-from fastapi.security import OAuth2PasswordBearer
-from sqlalchemy.ext.asyncio import AsyncSession
-from jose import JWTError
-from jose import jwt
 from uuid import UUID
 
-from app.core.db.session import  get_db
+from fastapi import Depends, HTTPException, status
+from fastapi.security import OAuth2PasswordBearer
+from jose import JWTError
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.auth.jwt import decode_token
+from app.core.db.session import get_db
 from app.users.models import User
 from app.users.schemas import TokenPayload
-from app.auth.jwt import decode_token
-from app.core.config import settings
 
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/auth/login")
 
-async def get_current_user(token: str = Depends(oauth2_scheme), db: AsyncSession = Depends(get_db)) ->  User:
+
+async def get_current_user(
+    token: str = Depends(oauth2_scheme), db: AsyncSession = Depends(get_db)
+) -> User:
     """
     Dependency to get the current user from a JWT token
     """
@@ -24,12 +26,11 @@ async def get_current_user(token: str = Depends(oauth2_scheme), db: AsyncSession
         if token_data.sub is None:
             raise HTTPException(
                 status_code=status.HTTP_401_UNAUTHORIZED,
-                detail="Error_Code_{SQ-003}",   #   Invalid authentication credentials
+                detail="Error_Code_{SQ-003}",  #   Invalid authentication credentials
                 headers={"WWW-Authenticate": "Bearer"},
             )
 
         user_id = token_data.sub
-
 
     except JWTError:
         raise HTTPException(
@@ -47,10 +48,12 @@ async def get_current_user(token: str = Depends(oauth2_scheme), db: AsyncSession
             headers={"WWW-Authenticate": "Bearer"},
         )
 
-
     return user
 
-async def get_current_active_verified_user(current_user: User = Depends(get_current_user)) -> User:
+
+async def get_current_active_verified_user(
+    current_user: User = Depends(get_current_user),
+) -> User:
     """
     Dependency to get the current user and verify they are active and verified
     """
@@ -70,6 +73,7 @@ async def get_current_active_verified_user(current_user: User = Depends(get_curr
 
     return current_user
 
+
 def get_current_admin_user(current_user: User = Depends(get_current_user)) -> User:
     """
     Dependency to get the current user and verify they are an admin
@@ -80,4 +84,3 @@ def get_current_admin_user(current_user: User = Depends(get_current_user)) -> Us
             detail="Error_Code_{SQ-006}",  # Not enough permissions
         )
     return current_user
-

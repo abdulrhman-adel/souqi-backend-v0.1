@@ -1,5 +1,5 @@
 from pydantic_settings import BaseSettings
-from typing import Optional
+
 
 class Settings(BaseSettings):
     PROJECT_NAME: str
@@ -21,8 +21,9 @@ class Settings(BaseSettings):
     DATABASE_URL: str
 
     class Config:
-        env_file = '.env'
+        env_file = ".env"
         extra = "ignore"
         case_sensitive = True
+
 
 settings = Settings()

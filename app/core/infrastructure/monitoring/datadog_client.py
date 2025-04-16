@@ -1,13 +1,16 @@
 from datadog import initialize, statsd
+
 from app.core.infrastructure.config.settings import get_settings
 
 settings = get_settings()
+
 
 class DatadogClient:
     """
     Singleton client for Datadog metrics reporting.
     Lazy-initializes the connection when first used.
     """
+
     _initialized = False
 
     @classmethod
@@ -18,8 +21,7 @@ class DatadogClient:
         """
         if not cls._initialized:
             initialize(
-                api_key=settings.DATADOG_API_KEY,
-                app_key=settings.DATADOG_APP_KEY
+                api_key=settings.DATADOG_API_KEY, app_key=settings.DATADOG_APP_KEY
             )
             cls._initialized = True
 
