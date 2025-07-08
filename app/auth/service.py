@@ -1,14 +1,15 @@
+import random
 from datetime import datetime, timedelta
 
+from fastapi import HTTPException, status
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
-from fastapi import HTTPException, status
-import random
 
-from app.users.models import User
-from app.auth.jwt import create_access_token, create_refresh_token, decode_token
-from app.auth.password import verify_password, get_password_hash
 from app.auth.config import auth_config
+from app.auth.jwt import create_access_token, create_refresh_token
+from app.auth.password import get_password_hash, verify_password
+from app.users.models import User
+
 
 # authenticate user
 async def authenticate_user(session: AsyncSession, email: str, password: str) -> User:
@@ -17,11 +18,15 @@ async def authenticate_user(session: AsyncSession, email: str, password: str) ->
     result = await session.execute(query)
     user = result.scalar_one_or_none()
 
-    if not user or len(password) < 8 or not verify_password(password, user.password_hash):
+    if (
+        not user
+        or len(password) < 8
+        or not verify_password(password, user.password_hash)
+    ):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Error_Code_{SQ-003}",  # Invalid authentication credentials
-            headers={"WWW-Authenticate": "Bearer"}
+            headers={"WWW-Authenticate": "Bearer"},
         )
 
     if not user.is_active:
@@ -34,17 +39,18 @@ async def authenticate_user(session: AsyncSession, email: str, password: str) ->
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Error_Code_{SQ-001}",  # Un verified user
-            headers={"WWW-Authenticate": "Bearer"}
+            headers={"WWW-Authenticate": "Bearer"},
         )
 
     return user
+
 
 async def generate_token(session: AsyncSession, user: User, refresh=False) -> dict:
     access_token = await create_access_token(session, subject=str(user.id))
 
     response = {
         "access_token": access_token,
-        "token_type": auth_config.ACCESS_TOKEN_HEADERS
+        "token_type": auth_config.ACCESS_TOKEN_HEADERS,
     }
 
     if refresh:
@@ -53,29 +59,27 @@ async def generate_token(session: AsyncSession, user: User, refresh=False) -> di
 
     return response
 
-async def register_new_user(session: AsyncSession, data: dict) -> User:
 
+async def register_new_user(session: AsyncSession, data: dict) -> User:
     if len(data["password"]) < 8:
         raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Error_Code_{SQ-003}"
+            status_code=status.HTTP_400_BAD_REQUEST, detail="Error_Code_{SQ-003}"
         )
 
-    query = select(User).where(
-        (User.email == data["email"])
-    )
+    query = select(User).where((User.email == data["email"]))
     result = await session.execute(query)
     existing_user = result.scalar_one_or_none()
 
     if existing_user:
         raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Error_Code_{SQ-004}"
+            status_code=status.HTTP_400_BAD_REQUEST, detail="Error_Code_{SQ-004}"
         )
 
     hashed_password = get_password_hash(data["password"])
-    verification_token = ''.join(str(random.randint(0, 9)) for _ in range(6))
-    expiration_time = datetime.utcnow() + timedelta(minutes=auth_config.VERIFICATION_TOKEN_EXPIRE_MINUTES)
+    verification_token = "".join(str(random.randint(0, 9)) for _ in range(6))
+    expiration_time = datetime.utcnow() + timedelta(
+        minutes=auth_config.VERIFICATION_TOKEN_EXPIRE_MINUTES
+    )
 
     user = User(
         email=data["email"],
@@ -83,8 +87,8 @@ async def register_new_user(session: AsyncSession, data: dict) -> User:
         last_name=data["last_name"],
         password_hash=hashed_password,
         verification_token=verification_token,
-        verification_token_expires_at = expiration_time,
-        verification_attempts = 0
+        verification_token_expires_at=expiration_time,
+        verification_attempts=0,
     )
 
     session.add(user)
@@ -120,8 +124,11 @@ async def verify_user(session: AsyncSession, email: str, verification_token: str
     cooldown_period = timedelta(minutes=auth_config.VERIFICATION_TOKEN_COOLDOWN_PERIOD)
 
     # Check if user has exceeded max attempts within the cooldown period
-    if (user.verification_attempts > max_attempts and user.last_verification_attempt and
-            user.last_verification_attempt > datetime.utcnow() - cooldown_period):
+    if (
+        user.verification_attempts > max_attempts
+        and user.last_verification_attempt
+        and user.last_verification_attempt > datetime.utcnow() - cooldown_period
+    ):
         await session.commit()
         raise HTTPException(
             status_code=status.HTTP_429_TOO_MANY_REQUESTS,
@@ -129,7 +136,10 @@ async def verify_user(session: AsyncSession, email: str, verification_token: str
         )
 
     # Check if token expired
-    if user.verification_token_expires_at and user.verification_token_expires_at < datetime.utcnow():
+    if (
+        user.verification_token_expires_at
+        and user.verification_token_expires_at < datetime.utcnow()
+    ):
         await session.commit()
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
@@ -141,7 +151,7 @@ async def verify_user(session: AsyncSession, email: str, verification_token: str
         await session.commit()
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Error_Code_{SQ-009}"  # Invalid verification token
+            detail="Error_Code_{SQ-009}",  # Invalid verification token
         )
 
     # Mark user as verified
@@ -175,14 +185,19 @@ async def resend_verification_token(session: AsyncSession, email: str):
     # Check cooldown period
     cooldown = timedelta(minutes=auth_config.VERIFICATION_TOKEN_COOLDOWN_PERIOD)
 
-    if user.last_verification_attempt and user.last_verification_attempt > datetime.utcnow() - cooldown:
+    if (
+        user.last_verification_attempt
+        and user.last_verification_attempt > datetime.utcnow() - cooldown
+    ):
         raise HTTPException(
             status_code=status.HTTP_429_TOO_MANY_REQUESTS,
             detail="Error_Code_{SQ-013}",  # Please wait before requesting another code
         )
 
-    verification_token = ''.join(str(random.randint(0, 9)) for _ in range(6))
-    expiration_time = datetime.utcnow() + timedelta(minutes=auth_config.VERIFICATION_TOKEN_EXPIRE_MINUTES)
+    verification_token = "".join(str(random.randint(0, 9)) for _ in range(6))
+    expiration_time = datetime.utcnow() + timedelta(
+        minutes=auth_config.VERIFICATION_TOKEN_EXPIRE_MINUTES
+    )
 
     user.verification_token = verification_token
     user.verification_token_expires_at = expiration_time
@@ -192,8 +207,8 @@ async def resend_verification_token(session: AsyncSession, email: str):
 
     return {"message": "Verification token resent successfully"}
 
-async def check_user_status(session: AsyncSession, email: str):
 
+async def check_user_status(session: AsyncSession, email: str):
     query = select(User).where(User.email == email)
     result = await session.execute(query)
     user = result.scalar_one_or_none()
@@ -214,7 +229,7 @@ async def check_user_status(session: AsyncSession, email: str):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Error_Code_{SQ-001}",  # Un verified user
-            headers={"WWW-Authenticate": "Bearer"}
+            headers={"WWW-Authenticate": "Bearer"},
         )
 
     return status.HTTP_200_OK

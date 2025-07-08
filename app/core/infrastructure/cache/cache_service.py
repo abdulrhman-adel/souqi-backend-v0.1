@@ -1,20 +1,26 @@
-from typing import Any, Optional, TypeVar, Generic, Type
+from typing import Generic, Optional, Type, TypeVar
+
 from pydantic import BaseModel
-import json
+
 from .redis_client import RedisClient
 
-T = TypeVar('T', bound=BaseModel)
+T = TypeVar("T", bound=BaseModel)
+
 
 class CacheService(Generic[T]):
     """
     Generic cache service that handles serialization and deserialization
     of Pydantic models to and from Redis.
     """
-    def __init__(self, prefix: str, model_class: Type[T]):
-        self.prefix = prefix    # Namespace prefix for all cache keys (e.g., 'tenant', 'user')
-        self.redis = RedisClient.get_instance()
-        self.model_class = model_class  # Pydantic model class for serialization/deserialization
 
+    def __init__(self, prefix: str, model_class: Type[T]):
+        self.prefix = (
+            prefix  # Namespace prefix for all cache keys (e.g., 'tenant', 'user')
+        )
+        self.redis = RedisClient.get_instance()
+        self.model_class = (
+            model_class  # Pydantic model class for serialization/deserialization
+        )
 
     def get_key(self, key: str) -> str:
         """
@@ -53,8 +59,4 @@ class CacheService(Generic[T]):
         Returns:
             bool: Success status
         """
-        return self.redis.setex(
-            self.get_key(key),
-            expiry,
-            value.model_dump_json()
-        )
+        return self.redis.setex(self.get_key(key), expiry, value.model_dump_json())

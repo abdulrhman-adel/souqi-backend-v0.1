@@ -1,6 +1,8 @@
 from functools import lru_cache
-from pydantic_settings import BaseSettings
+
 from pydantic import ConfigDict
+from pydantic_settings import BaseSettings
+
 
 class Settings(BaseSettings):
     # Redis settings
@@ -12,11 +14,8 @@ class Settings(BaseSettings):
     DATADOG_APP_KEY: str = ""
     DATADOG_ENABLED: bool = False
 
-    model_config = ConfigDict(
-        env_file=".env",
-        case_sensitive=True,
-        extra="ignore"
-    )
+    model_config = ConfigDict(env_file=".env", case_sensitive=True, extra="ignore")
+
 
 @lru_cache
 def get_settings() -> Settings:

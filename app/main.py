@@ -2,14 +2,15 @@ from fastapi import FastAPI
 from fastapi.middleware import Middleware
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.core.middleware import SQLAlchemyMiddleware
-from app.core.config import settings
 from app.auth.router import auth_router
-from app.tenants.routers import router as tenant_router
-from app.core.middleware.subdomain import SubdomainMiddleware
-from app.core.middleware.path_rewrite import SubdomainPathRewriteMiddleware
-from app.core.middleware.path_restriction import SitePathRestrictionMiddleware
+from app.core.config import settings
 from app.core.infrastructure.monitoring.middleware import MonitoringMiddleware
+from app.core.middleware import SQLAlchemyMiddleware
+from app.core.middleware.path_restriction import SitePathRestrictionMiddleware
+from app.core.middleware.path_rewrite import SubdomainPathRewriteMiddleware
+from app.core.middleware.subdomain import SubdomainMiddleware
+from app.tenants.routers import router as tenant_router
+
 
 def make_middleware() -> list[Middleware]:
     middleware = [
@@ -30,6 +31,7 @@ def make_middleware() -> list[Middleware]:
     ]
     return middleware
 
+
 def init_routers(app_: FastAPI) -> None:
     app.include_router(auth_router)
     app.include_router(tenant_router)
@@ -41,10 +43,12 @@ app = FastAPI(
     debug=settings.DEBUG,
     docs_url=None if settings.Environment == "production" else "/docs",
     redoc_url=None if settings.Environment == "production" else "/redoc",
-    middleware=make_middleware()
+    middleware=make_middleware(),
 )
 
 init_routers(app)
+
+
 @app.get("/", tags=["Health"])
 async def health_check():
     return {"status": "healthy"}

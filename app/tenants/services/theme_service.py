@@ -1,12 +1,14 @@
+from typing import Any, List
 from uuid import UUID
-from typing import List, Dict, Any
+
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.tenants.exceptions import ThemeNotFoundError
 from app.tenants.models import Theme
 from app.tenants.repositories.theme_repository import ThemeRepository
 from app.tenants.schemas import ThemeCreate, ThemeUpdate
-from app.tenants.exceptions import ThemeNotFoundError, UnauthorizedTenantAccessError
 from app.tenants.services.tenant_service import TenantService
+
 
 class ThemeService:
     def __init__(self, db: AsyncSession):
@@ -39,13 +41,17 @@ class ThemeService:
 
         return theme
 
-    async def get_tenant_themes(self, tenant_id: UUID, current_user: Any) -> List[Theme]:
+    async def get_tenant_themes(
+        self, tenant_id: UUID, current_user: Any
+    ) -> List[Theme]:
         # Verify user has access to tenant
         await self.tenant_service.get_tenant(tenant_id, current_user)
 
         return await ThemeRepository.get_by_tenant(self.db, tenant_id)
 
-    async def update_theme(self, theme_id: UUID, theme_data: ThemeUpdate, current_user: Any) -> Theme:
+    async def update_theme(
+        self, theme_id: UUID, theme_data: ThemeUpdate, current_user: Any
+    ) -> Theme:
         # Get theme and verify it exists
         theme = await ThemeRepository.get(self.db, theme_id)
         if not theme:
@@ -57,9 +63,7 @@ class ThemeService:
         try:
             # Update theme
             updated_theme = await ThemeRepository.update(
-                self.db,
-                theme_id,
-                theme_data.dict(exclude_unset=True)
+                self.db, theme_id, theme_data.dict(exclude_unset=True)
             )
 
             # Commit changes

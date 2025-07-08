@@ -1,6 +1,8 @@
 import time
+
 from fastapi import Request
 from starlette.middleware.base import BaseHTTPMiddleware
+
 from .datadog_client import DatadogClient
 
 
@@ -34,21 +36,18 @@ class MonitoringMiddleware(BaseHTTPMiddleware):
 
             # Record successful request metrics
             DatadogClient.timing(
-                'web.request_duration',
+                "web.request_duration",
                 process_time * 1000,  # Convert to milliseconds
-                tags=[
-                    f"endpoint:{request.url.path}",
-                    f"method:{request.method}"
-                ]
+                tags=[f"endpoint:{request.url.path}", f"method:{request.method}"],
             )
 
             DatadogClient.increment(
-                'web.request_count',
+                "web.request_count",
                 tags=[
                     f"endpoint:{request.url.path}",
                     f"method:{request.method}",
-                    f"status_code:{response.status_code}"
-                ]
+                    f"status_code:{response.status_code}",
+                ],
             )
 
             return response
@@ -56,11 +55,11 @@ class MonitoringMiddleware(BaseHTTPMiddleware):
             # Record error metrics and re-raise the exception
             process_time = time.time() - start_time
             DatadogClient.increment(
-                'web.request_error',
+                "web.request_error",
                 tags=[
                     f"endpoint:{request.url.path}",
                     f"method:{request.method}",
-                    f"error:{type(e).__name__}"
-                ]
+                    f"error:{type(e).__name__}",
+                ],
             )
             raise
