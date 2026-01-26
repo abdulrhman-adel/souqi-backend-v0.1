@@ -37,7 +37,7 @@ pytest-asyncio==0.25.3
 python-dotenv==1.0.1
 python-jose==3.4.0
 python-jwt==4.1.0
-python-multipart==0.0.20
+python-multipart==0.0.22
 redis==5.2.1
 requests==2.32.3
 rsa==4.9
